@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Arsip tsunami historis yang sebelumnya tersimpan di src/data/tsunamiEvents.js.
+model TsunamiEvent {
+  id      Int     @id
+  year    Int
+  name    String
+  mag     Float?
+  height  Float?
+  victims String
+  cause   String
+  lat     Float?
+  lng     Float?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([year])
+  @@index([cause])
+}
+
+// Data gempa yang disinkronkan dari Data Terbuka BMKG.
+model Earthquake {
+  id               String   @id
+  date             String
+  time             String
+  occurredAt       DateTime?
+  magnitude        Float
+  depthKm          Float?
+  latitude         Float?
+  longitude        Float?
+  latitudeLabel    String
+  longitudeLabel   String
+  region           String
+  tsunamiPotential String
+  felt             String
+  shakemap         String?
+  isLatest         Boolean  @default(false)
+  isM5Plus         Boolean  @default(false)
+  isFelt           Boolean  @default(false)
+  rawData          Json
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([occurredAt])
+  @@index([isM5Plus, occurredAt])
+  @@index([isFelt, occurredAt])
+}
+
+// Menyimpan waktu sinkronisasi terakhir agar UI dapat menjelaskan umur data cache.
+model DataSync {
+  key       String   @id
+  fetchedAt DateTime
+}
