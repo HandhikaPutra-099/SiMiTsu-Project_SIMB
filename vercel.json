@@ -3,6 +3,11 @@
   "framework": "vite",
   "buildCommand": "npx prisma generate && npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/**/*.ts": {
+      "includeFiles": "generated/prisma/**"
+    }
+  },
   "rewrites": [
     {
       "source": "/((?!api/).*)",

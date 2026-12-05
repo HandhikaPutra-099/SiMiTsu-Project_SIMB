@@ -156,6 +156,25 @@ Isi dan perbarui tabel ini setiap kali ada fase baru.
 
 ## 8. Session Log
 
+### Sesi Perbaikan Packaging Prisma 7 Generated Client di Vercel Functions (`ERR_MODULE_NOT_FOUND`)
+- Tanggal: 2026-12-05
+- Akun/sesi: Antigravity
+- Akar masalah yang ditemukan:
+  - Generator Prisma 7 (`provider = "prisma-client"`) menghasilkan berkas TypeScript murni di `generated/prisma/` (termasuk `client.ts` yang mengimpor `./enums.ts`, `./internal/class.ts`, dan `./internal/prismaNamespace.ts`).
+  - Saat Vercel mengompilasi Functions (`@vercel/node`), `generated/prisma/client.ts` dikompilasi menjadi `/var/task/generated/prisma/client.js` dengan specifier `./internal/class.ts` tetap berbentuk `.ts`, namun output tracing tidak menyertakan berkas `.ts` internal di `generated/prisma/internal/class.ts` ke dalam paket `/var/task/`.
+- File dibuat/diubah/dihapus:
+  - Diubah: `vercel.json` (menambahkan konfigurasi `functions["api/**/*.ts"].includeFiles: "generated/prisma/**"` sambil mempertahankan konfigurasi Vite `buildCommand`, `outputDirectory`, dan SPA rewrites `"/((?!api/).*)"`).
+  - Diperbarui: `docs/03_PROJECT_HANDOFF.md`.
+- Fungsi yang sudah diuji:
+  - `npx prisma generate`: SUKSES (seluruh 11 berkas `generated/prisma/` terverifikasi ada termasuk `client.ts`, `enums.ts`, `internal/class.ts`, `internal/prismaNamespace.ts`, `models/*.ts`).
+  - Uji Node.js native TypeScript (`node -e "import('./generated/prisma/client.ts')..."`): `Native Node TS load OK: [ '$Enums', 'Prisma', 'PrismaClient' ]` (zero `enum`/`namespace` syntax incompatible dengan Node 24/26 strip-types).
+  - Validasi JSON `vercel.json`: valid.
+  - `npm run build`: SUKSES (`vite build` selesai dalam 912ms).
+  - Uji Express lokal (port 3099) & eksekusi langsung handler `api/health.ts` + `api/tsunami-events.ts`: `HTTP 200` (`database: 'connected'`, `20 rows`).
+- Keterbatasan verifikasi lokal:
+  - Vercel CLI (`vercel`) tidak terpasang di lingkungan lokal sehingga `.vercel/output/functions/` tidak dapat diinspeksi langsung secara lokal sebelum deploy ke Vercel.
+- Next Safe Task: Deploy ulang ke Vercel dan verifikasi `GET https://simitsu.vercel.app/api/health` mengembalikan `HTTP 200` dengan `database: connected` sebelum menjalankan migrasi/seed produksi.
+
 ### Sesi Perbaikan Resolusi Modul ESM TypeScript (TS2835) Vercel Functions
 - Tanggal: 2026-12-05
 - Akun/sesi: Antigravity
@@ -368,7 +387,7 @@ Isi dan perbarui tabel ini setiap kali ada fase baru.
 
 ## 9. Next Safe Task
 
-**Status Project:** Adaptasi Backend Serverless Vercel (`api/health.ts`, `api/earthquakes.ts`, `api/tsunami-events.ts`, `server/handlers.ts`, `server/db.ts` dengan `DATABASE_URL_POOLED ?? DATABASE_URL`, `vercel.json`, dan `postinstall: prisma generate`) telah **SELESAI** dan terverifikasi secara lokal. Sesuai instruksi, agent belum menjalankan migrasi atau seed ke database produksi dan menunggu peninjauan Anda sebelum langkah deployment database produksi.
+**Status Project:** `vercel.json` telah diperbarui dengan `functions["api/**/*.ts"].includeFiles: "generated/prisma/**"` untuk menyertakan seluruh modul internal TypeScript Prisma 7 (`internal/class.ts`, `enums.ts`, `internal/prismaNamespace.ts`, `models/*.ts`) ke dalam paket Vercel Functions. Langkah berikutnya adalah deploy ulang ke Vercel dan memverifikasi `GET https://simitsu.vercel.app/api/health` mengembalikan HTTP 200 dengan database connected sebelum menjalankan migrasi/seed produksi.
 
 ## 10. Resume prompt
 
