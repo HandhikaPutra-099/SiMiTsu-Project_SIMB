@@ -2,7 +2,7 @@ import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
 import { prisma } from './db'
-import { getEarthquakeOverview } from './earthquakeService'
+import { handleEarthquakes, handleHealth, handleTsunamiEvents } from './handlers'
 
 const app = express()
 const port = Number(process.env.PORT ?? 3001)
@@ -21,39 +21,22 @@ app.use(cors({
 app.use(express.json())
 
 app.get('/api/health', async (_req, res) => {
-  try {
-    await prisma.$queryRaw`SELECT 1`
-    res.json({ status: 'ok', database: 'connected' })
-  } catch (error) {
-    console.error('[API] Health check gagal:', error)
-    res.status(503).json({ status: 'error', database: 'disconnected' })
-  }
+  const result = await handleHealth()
+  res.status(result.status).json(result.body)
 })
 
 app.get('/api/tsunami-events', async (_req, res) => {
-  try {
-    const events = await prisma.tsunamiEvent.findMany({ orderBy: { year: 'desc' } })
-    res.json(events)
-  } catch (error) {
-    console.error('[API] Gagal membaca arsip tsunami:', error)
-    res.status(503).json({ error: 'Data arsip tsunami belum dapat diakses. Periksa koneksi PostgreSQL.' })
-  }
+  const result = await handleTsunamiEvents()
+  res.status(result.status).json(result.body)
 })
 
 app.get('/api/earthquakes', async (req, res) => {
-  try {
-    const forceRefresh = req.query.refresh === '1'
-    const overview = await getEarthquakeOverview(forceRefresh)
-    res.json(overview)
-  } catch (error) {
-    console.error('[API] Gagal memuat data gempa:', error)
-    res.status(503).json({
-      error: 'Data gempa belum dapat dimuat. Pastikan PostgreSQL aktif dan server dapat mengakses Data Terbuka BMKG.',
-    })
-  }
+  const forceRefresh = req.query.refresh === '1'
+  const result = await handleEarthquakes(forceRefresh)
+  res.status(result.status).json(result.body)
 })
 
-app.use((error: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error('[API] Error:', error)
   res.status(500).json({ error: 'Terjadi kesalahan pada server SiMiTsu.' })
 })

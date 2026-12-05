@@ -151,9 +151,32 @@ Isi dan perbarui tabel ini setiap kali ada fase baru.
 | Motion System (Fase 6A) | Selesai | Fondasi GSAP, Lenis, Motion for React, Hero koreografi, & SectionHeading selesai |
 | Motion System (Fase 6B.1) | Selesai | Hero & Editorial Composition (The Oceanic Awakening) selesai & terverifikasi |
 | Motion System (Fase 6B.2) | Selesai | Karusel 3D Mitigasi, Global Card Hover & Favicon SiMiTsu selesai & terverifikasi |
+| Adaptasi Vercel Serverless | Selesai | API Functions `/api/*`, `DATABASE_URL_POOLED`, `vercel.json` SPA/API routing |
 | Motion System (Fase 6B.3–5)| Belum dimulai | Showcase Geologis Horizontal, Sticky Wave Physics, Simulator Console |
 
 ## 8. Session Log
+
+### Sesi Adaptasi Backend Serverless Vercel (`simitsu`)
+- Tanggal: 2026-12-05
+- Akun/sesi: Antigravity
+- Fase yang dikerjakan: Vercel Serverless Backend Adaptation (Express + Prisma 7 -> Vercel Functions + Express lokal tetap utuh).
+- File dibuat/diubah/dihapus:
+  - Dibuat: `server/handlers.ts` (handler bisnis bersama `handleHealth`, `handleTsunamiEvents`, `handleEarthquakes`, dan helper `toJsonResponse` agar tidak ada duplikasi logika antara Express lokal dan Vercel Functions).
+  - Dibuat: `api/health.ts`, `api/tsunami-events.ts`, `api/earthquakes.ts` (Vercel Web Standard `GET` serverless functions yang memakai `server/handlers.ts` dan `earthquakeService.ts`).
+  - Dibuat: `vercel.json` (konfigurasi Vite framework, `buildCommand: "npx prisma generate && npm run build"`, `outputDirectory: "dist"`, serta rewrite SPA `"/((?!api/).*)" -> "/index.html"` agar `/gempa`, `/peta`, `/riwayat` tidak 404 saat diakses langsung dan `/api/*` tetap menuju Vercel Functions).
+  - Diubah: `server/db.ts` (prioritas runtime `DATABASE_URL_POOLED ?? DATABASE_URL` dengan caching `globalThis.prisma` untuk serverless warm reuse).
+  - Diubah: `server/index.ts` (menggunakan `server/handlers.ts` sambil menjaga seluruh middleware Express, CORS, JSON parser, error handler, dan port lokal 3001).
+  - Diubah: `package.json` (menambahkan `"postinstall": "prisma generate"` agar `generated/prisma` tersedia otomatis di build Vercel mengingat `generated/` berada di `.gitignore`).
+  - Diubah: `.env.example` (menambahkan dokumentasi template `DATABASE_URL_POOLED` tanpa kredensial).
+- Fungsi yang sudah diuji:
+  - `npm run build`: SUKSES (`vite build` selesai dalam 1.20s).
+  - `npx prisma validate`: SUKSES (`prisma/schema.prisma` dan `prisma.config.ts` valid).
+  - Dry-bundle `esbuild` untuk `api/health.ts`, `api/tsunami-events.ts`, `api/earthquakes.ts`, dan `server/index.ts`: seluruhnya terbundel tanpa error resolusi modul.
+  - Uji endpoint Express lokal (`server/index.ts` pada port uji 3099) & eksekusi langsung handler `api/health.ts` + `api/tsunami-events.ts`: `GET /api/health -> 200 {"status":"ok","database":"connected"}` dan `GET /api/tsunami-events -> 200 20 rows`.
+  - Audit frontend `src/`: tidak ada referensi `DATABASE_URL` atau `DATABASE_URL_POOLED`.
+- Catatan deployment yang belum dijalankan (sesuai instruksi):
+  - Migrasi database produksi (`npx prisma migrate deploy`) dan seed data produksi (`npm run db:seed`) ke Vercel Prisma Postgres belum dijalankan dan menunggu persetujuan peninjauan.
+- Next Safe Task: Tinjau perubahan Vercel Serverless Backend Adaptation, lalu jalankan migrasi & seed database produksi ke Vercel Prisma Postgres serta verifikasi live deployment di Vercel.
 
 ### Sesi Fase 6B.2: Mitigation 3D Carousel, Global Card Hover & Brand Favicon
 - Tanggal: 2026-12-01
@@ -325,7 +348,7 @@ Isi dan perbarui tabel ini setiap kali ada fase baru.
 
 ## 9. Next Safe Task
 
-**Status Project:** Subfase 6B.2 (Karusel Perspektif 3D Mitigasi, Global Card Hover Interactions & SiMiTsu Brand Favicon) telah **SELESAI** dan terverifikasi (`npm run build` dan `npx eslint` pada berkas berubah bersih). Agent menunggu peninjauan dan persetujuan pemilik project sebelum melanjutkan ke fase berikutnya.
+**Status Project:** Adaptasi Backend Serverless Vercel (`api/health.ts`, `api/earthquakes.ts`, `api/tsunami-events.ts`, `server/handlers.ts`, `server/db.ts` dengan `DATABASE_URL_POOLED ?? DATABASE_URL`, `vercel.json`, dan `postinstall: prisma generate`) telah **SELESAI** dan terverifikasi secara lokal. Sesuai instruksi, agent belum menjalankan migrasi atau seed ke database produksi dan menunggu peninjauan Anda sebelum langkah deployment database produksi.
 
 ## 10. Resume prompt
 
