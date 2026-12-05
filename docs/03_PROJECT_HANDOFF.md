@@ -153,9 +153,25 @@ Isi dan perbarui tabel ini setiap kali ada fase baru.
 | Motion System (Fase 6B.2) | Selesai | Karusel 3D Mitigasi, Global Card Hover & Favicon SiMiTsu selesai & terverifikasi |
 | Adaptasi Vercel Serverless | Selesai | API Functions `/api/*`, `DATABASE_URL_POOLED`, `vercel.json` SPA/API routing |
 | Pipeline Migrasi Produksi | Selesai | `scripts/vercel-build.mjs` menjalankan `prisma migrate deploy` hanya saat `VERCEL_ENV=production` |
+| One-Time Production Seed | Selesai | `RUN_PRODUCTION_SEED=true` + `VERCEL_ENV=production` memicu `npm run db:seed` setelah migrasi |
 | Motion System (Fase 6B.3–5)| Belum dimulai | Showcase Geologis Horizontal, Sticky Wave Physics, Simulator Console |
 
 ## 8. Session Log
+
+### Sesi Persiapan One-Time Production Seed Vercel (`simitsu`)
+- Tanggal: 2026-12-05
+- Akun/sesi: Antigravity
+- Tujuan: Menyiapkan mekanisme seed satu kali (*one-time production seed*) untuk mengisi 20 data tsunami historis ke Prisma Postgres produksi melalui pipeline build Vercel tanpa menyentuh konfigurasi PostgreSQL lokal maupun Preview deployments.
+- File dibuat/diubah/dihapus:
+  - Diubah: `scripts/vercel-build.mjs` — menambahkan eksekusi `npm run db:seed` (`tsx prisma/seed.ts`) **hanya** setelah `prisma migrate deploy` berhasil dan **hanya** jika kedua kondisi terpenuhi: `VERCEL_ENV === "production"` DAN `RUN_PRODUCTION_SEED === "true"`, serta memperluas guard non-localhost ke `DATABASE_URL_POOLED` (yang dipakai runtime `server/db.ts`).
+  - Diperbarui: `docs/03_PROJECT_HANDOFF.md`.
+- Verifikasi & Guard:
+  - Build lokal (`npm run build` dan `node scripts/vercel-build.mjs` dengan `VERCEL_ENV` kosong + `RUN_PRODUCTION_SEED=true`): keduanya **melewati** migrasi dan seeding produksi.
+  - Preview build (`VERCEL_ENV=preview` + `RUN_PRODUCTION_SEED=true`): **melewati** migrasi dan seeding produksi.
+  - Guard produksi (`VERCEL_ENV=production` dengan `DATABASE_URL` atau `DATABASE_URL_POOLED` localhost/`127.0.0.1`): ditolak aman dengan exit code `1` sebelum menyentuh database.
+  - Idempotensi seed: `prisma/seed.ts` terverifikasi memakai `prisma.tsunamiEvent.upsert` pada 20 ID unik (`0..19`) dari `src/data/tsunamiEvents.js`.
+  - `npx eslint scripts/vercel-build.mjs`: 0 error, 0 warning (`npm run lint` global masih mencatat 3 error pra-ekses di `Waves.jsx`, `MapPage.jsx`, dan `vite.config.js`).
+- Next Safe Task: Commit & push perubahan (`scripts/vercel-build.mjs`, `docs/03_PROJECT_HANDOFF.md`), set sementara `RUN_PRODUCTION_SEED=true` hanya pada **Production** Environment di Vercel, lakukan 1 kali Production deploy, verifikasi `GET https://simitsu.vercel.app/api/tsunami-events` mengembalikan 20 peristiwa, lalu hapus/matikan kembali `RUN_PRODUCTION_SEED`.
 
 ### Sesi Setup Pipeline Migrasi Database Produksi Vercel (`simitsu`)
 - Tanggal: 2026-12-05
@@ -414,7 +430,7 @@ Isi dan perbarui tabel ini setiap kali ada fase baru.
 
 ## 9. Next Safe Task
 
-**Status Project:** Pipeline migrasi database produksi untuk Vercel (`scripts/vercel-build.mjs` + `vercel.json`) telah **SELESAI** disiapkan dan diverifikasi secara lokal. Skrip `prisma migrate deploy` terisolasi agar berjalan hanya saat `VERCEL_ENV === "production"` memakai direct `DATABASE_URL` dari Vercel. Deployment dan seeding produksi **belum** dijalankan dan menunggu peninjauan Anda.
+**Status Project:** Mekanisme one-time production seed (`VERCEL_ENV === "production"` && `RUN_PRODUCTION_SEED === "true"`) di `scripts/vercel-build.mjs` telah **SELESAI** dan terverifikasi secara lokal (tidak menyentuh database produksi). Langkah operasional berikutnya di sisi pemilik project: set `RUN_PRODUCTION_SEED=true` untuk **Production** saja di dashboard Vercel, deploy sekali untuk mengisi 20 peristiwa tsunami via `upsert`, verifikasi `/api/tsunami-events`, lalu hapus/matikan kembali `RUN_PRODUCTION_SEED`.
 
 ## 10. Resume prompt
 
