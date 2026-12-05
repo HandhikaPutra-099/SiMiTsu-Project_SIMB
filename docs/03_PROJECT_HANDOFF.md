@@ -152,9 +152,36 @@ Isi dan perbarui tabel ini setiap kali ada fase baru.
 | Motion System (Fase 6B.1) | Selesai | Hero & Editorial Composition (The Oceanic Awakening) selesai & terverifikasi |
 | Motion System (Fase 6B.2) | Selesai | Karusel 3D Mitigasi, Global Card Hover & Favicon SiMiTsu selesai & terverifikasi |
 | Adaptasi Vercel Serverless | Selesai | API Functions `/api/*`, `DATABASE_URL_POOLED`, `vercel.json` SPA/API routing |
+| Pipeline Migrasi Produksi | Selesai | `scripts/vercel-build.mjs` menjalankan `prisma migrate deploy` hanya saat `VERCEL_ENV=production` |
 | Motion System (Fase 6B.3–5)| Belum dimulai | Showcase Geologis Horizontal, Sticky Wave Physics, Simulator Console |
 
 ## 8. Session Log
+
+### Sesi Setup Pipeline Migrasi Database Produksi Vercel (`simitsu`)
+- Tanggal: 2026-12-05
+- Akun/sesi: Antigravity
+- Tujuan: Menyiapkan eksekusi otomatis `prisma migrate deploy` saat build produksi di Vercel (`VERCEL_ENV === "production"`) menggunakan koneksi langsung `DATABASE_URL` di Vercel Production environment, tanpa mengubah perilaku build lokal ataupun preview deployment.
+- File dibuat/diubah/dihapus:
+  - Dibuat: `scripts/vercel-build.mjs` — skrip Node.js lintas-platform yang menjalankan secara berurutan:
+    1. `npx prisma generate` (selalu dijalankan).
+    2. `npx prisma migrate deploy` (dijalankan HANYA jika `process.env.VERCEL_ENV === "production"`, disertai guard keamanan yang memastikan `DATABASE_URL` terisi dan tidak mengarah ke `localhost` / `127.0.0.1` / `::1`, tanpa pernah mencetak nilai URL/kredensial).
+    3. `npm run build` (`vite build`).
+  - Diubah: `vercel.json` — mengarahkan `buildCommand` ke `node scripts/vercel-build.mjs` sambil mempertahankan penuh `outputDirectory: "dist"`, `functions["api/**/*.ts"].includeFiles: "generated/prisma/**"`, serta SPA rewrites `"/((?!api/).*)" -> "/index.html"`.
+  - Diperbarui: `docs/03_PROJECT_HANDOFF.md`.
+- Catatan konfigurasi yang diverifikasi:
+  - `prisma.config.ts` tetap membaca `process.env.DATABASE_URL` (direct connection) untuk CLI migrasi, bukan `DATABASE_URL_POOLED`.
+  - `server/db.ts` tetap memakai `DATABASE_URL_POOLED ?? DATABASE_URL` untuk runtime aplikasi.
+  - `package.json` tetap menjaga `"build": "vite build"`, `"dev"`, `"dev:server"`, `"dev:full"`, dan `"postinstall": "prisma generate"`.
+  - Berkas `prisma/migrations/` dan `prisma/seed.ts` tidak diubah, dan seeding belum dijalankan.
+- Fungsi yang sudah diuji:
+  - Validasi JSON `vercel.json`: valid.
+  - `npm run build` lokal: SUKSES (`vite build` dalam `727ms`, tidak memicu migrasi).
+  - `node scripts/vercel-build.mjs` (`VERCEL_ENV` tidak diset): SUKSES (generate Prisma Client $\to$ skip `migrate deploy` $\to$ Vite build dalam `726ms`).
+  - `VERCEL_ENV=preview node scripts/vercel-build.mjs`: SUKSES (generate Prisma Client $\to$ skip `migrate deploy` $\to$ Vite build dalam `699ms`).
+  - Uji guard keamanan `VERCEL_ENV=production` dengan `DATABASE_URL` dummy `localhost`: ditolak dengan exit code `1` (`Refusing to run production migration against a localhost DATABASE_URL`).
+  - `npx eslint scripts/vercel-build.mjs`: 0 error, 0 warning.
+  - `npx prisma validate`: SUKSES.
+- Next Safe Task: Tinjau perubahan pipeline build Vercel (`scripts/vercel-build.mjs` dan `vercel.json`), pastikan opsi "Automatically expose System Environment Variables" aktif di Project Settings Vercel, lalu deploy ke Vercel Production agar migrasi berjalan otomatis sebelum tahap seeding database produksi.
 
 ### Sesi Perbaikan Packaging Prisma 7 Generated Client di Vercel Functions (`ERR_MODULE_NOT_FOUND`)
 - Tanggal: 2026-12-05
@@ -387,7 +414,7 @@ Isi dan perbarui tabel ini setiap kali ada fase baru.
 
 ## 9. Next Safe Task
 
-**Status Project:** `vercel.json` telah diperbarui dengan `functions["api/**/*.ts"].includeFiles: "generated/prisma/**"` untuk menyertakan seluruh modul internal TypeScript Prisma 7 (`internal/class.ts`, `enums.ts`, `internal/prismaNamespace.ts`, `models/*.ts`) ke dalam paket Vercel Functions. Langkah berikutnya adalah deploy ulang ke Vercel dan memverifikasi `GET https://simitsu.vercel.app/api/health` mengembalikan HTTP 200 dengan database connected sebelum menjalankan migrasi/seed produksi.
+**Status Project:** Pipeline migrasi database produksi untuk Vercel (`scripts/vercel-build.mjs` + `vercel.json`) telah **SELESAI** disiapkan dan diverifikasi secara lokal. Skrip `prisma migrate deploy` terisolasi agar berjalan hanya saat `VERCEL_ENV === "production"` memakai direct `DATABASE_URL` dari Vercel. Deployment dan seeding produksi **belum** dijalankan dan menunggu peninjauan Anda.
 
 ## 10. Resume prompt
 
