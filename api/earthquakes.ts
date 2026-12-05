@@ -1,4 +1,4 @@
-import { handleEarthquakes, toJsonResponse } from '../server/handlers'
+import { handleEarthquakes, toJsonResponse } from '../server/handlers.js'
 
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url)

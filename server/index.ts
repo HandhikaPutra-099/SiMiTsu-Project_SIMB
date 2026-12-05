@@ -1,8 +1,8 @@
 import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
-import { prisma } from './db'
-import { handleEarthquakes, handleHealth, handleTsunamiEvents } from './handlers'
+import { prisma } from './db.js'
+import { handleEarthquakes, handleHealth, handleTsunamiEvents } from './handlers.js'
 
 const app = express()
 const port = Number(process.env.PORT ?? 3001)

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { prisma } from './db'
+import { prisma } from './db.js'
 
 const BMKG_LATEST_URL = 'https://data.bmkg.go.id/DataMKG/TEWS/autogempa.json'
 const BMKG_M5_URL = 'https://data.bmkg.go.id/DataMKG/TEWS/gempaterkini.json'

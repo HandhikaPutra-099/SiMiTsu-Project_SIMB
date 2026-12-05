@@ -1,5 +1,5 @@
-import { prisma } from './db'
-import { getEarthquakeOverview } from './earthquakeService'
+import { prisma } from './db.js'
+import { getEarthquakeOverview } from './earthquakeService.js'
 
 export interface ApiResult {
   status: number

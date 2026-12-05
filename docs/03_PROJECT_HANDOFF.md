@@ -156,6 +156,26 @@ Isi dan perbarui tabel ini setiap kali ada fase baru.
 
 ## 8. Session Log
 
+### Sesi Perbaikan Resolusi Modul ESM TypeScript (TS2835) Vercel Functions
+- Tanggal: 2026-12-05
+- Akun/sesi: Antigravity
+- Fase yang dikerjakan: Perbaikan error TypeScript `TS2835` (`moduleResolution: node16/nodenext`) pada import relatif ESM di `api/` dan `server/`.
+- File dibuat/diubah/dihapus:
+  - Diubah: `api/health.ts`, `api/earthquakes.ts`, `api/tsunami-events.ts` (`../server/handlers` -> `../server/handlers.js`).
+  - Diubah: `server/handlers.ts` (`./db` -> `./db.js`, `./earthquakeService` -> `./earthquakeService.js`).
+  - Diubah: `server/db.ts` (`../generated/prisma/client` -> `../generated/prisma/client.js`).
+  - Diubah: `server/earthquakeService.ts` (`./db` -> `./db.js`).
+  - Diubah: `server/index.ts` (`./db` -> `./db.js`, `./handlers` -> `./handlers.js`).
+  - Diperbarui: `docs/03_PROJECT_HANDOFF.md`.
+- Fungsi yang sudah diuji:
+  - Seluruh import relatif di `api/*.ts` dan `server/*.ts` terverifikasi menggunakan ekstensi `.js`.
+  - `npm run db:generate`: SUKSES (`Generated Prisma Client (7.10.1)` dalam 52ms).
+  - `npm run build`: SUKSES (`vite build` selesai dalam 844ms).
+  - Dry-bundle `esbuild` untuk `api/health.ts`, `api/tsunami-events.ts`, `api/earthquakes.ts`, dan `server/index.ts`: seluruhnya terbundel bersih.
+  - Uji Express lokal (port 3099) & eksekusi langsung handler `api/health.ts` + `api/tsunami-events.ts`: `HTTP 200` (`database: 'connected'`, `20 rows`).
+- Catatan sisa keterbatasan lokal: Binary `tsc` tidak terpasang secara lokal (`typescript` tidak ada di `package.json`), sehingga validasi penuh compiler `tsc --moduleResolution nodenext` akan terkonfirmasi langsung pada pipeline build Vercel berikutnya.
+- Next Safe Task: Deploy ulang ke Vercel untuk mengonfirmasi kompilasi Vercel Functions tanpa TS2835, lalu lanjutkan dengan migrasi & seed database produksi sesuai arahan pemilik project.
+
 ### Sesi Adaptasi Backend Serverless Vercel (`simitsu`)
 - Tanggal: 2026-12-05
 - Akun/sesi: Antigravity
